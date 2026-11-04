@@ -94,6 +94,7 @@ fun LiveSessionsCardContent(
         }
     } else {
         TabbedLiveSessions(
+            modifier = modifier,
             uiState = uiState,
             initialTab = initialTab,
             onTabChanged = onTabChanged,
@@ -178,6 +179,7 @@ fun OngoingSessionItem(
 
 @Composable
 fun TabbedLiveSessions(
+    modifier: Modifier = Modifier,
     uiState: CourseHomeUIState.CourseData,
     initialTab: String,
     onTabChanged: (String) -> Unit,
@@ -200,7 +202,7 @@ fun TabbedLiveSessions(
     }
 
     Column(
-        modifier = Modifier.padding(16.dp),
+        modifier = modifier.padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(

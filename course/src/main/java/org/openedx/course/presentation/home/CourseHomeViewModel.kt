@@ -245,12 +245,12 @@ class CourseHomeViewModel(
                     launch {
                         try {
                             val response = interactor.getLiveClasses(courseId, "today", 1)
-                            val numPages = response.pagination.numPages ?: 1
                             todayPage = 1
+                            val hasMore = checkHasMore(response.pagination, 1, response.results.size)
                             updateUiData { 
                                 it.copy(
                                     liveClassesToday = response.results,
-                                    liveClassesTodayHasMore = 1 < numPages
+                                    liveClassesTodayHasMore = hasMore
                                 ) 
                             }
                         } catch (e: Exception) {
@@ -261,12 +261,12 @@ class CourseHomeViewModel(
                     launch {
                         try {
                             val response = interactor.getLiveClasses(courseId, "upcoming", 1)
-                            val numPages = response.pagination.numPages ?: 1
                             upcomingPage = 1
+                            val hasMore = checkHasMore(response.pagination, 1, response.results.size)
                             updateUiData { 
                                 it.copy(
                                     liveClassesUpcoming = response.results,
-                                    liveClassesUpcomingHasMore = 1 < numPages
+                                    liveClassesUpcomingHasMore = hasMore
                                 ) 
                             }
                         } catch (e: Exception) {
@@ -277,12 +277,12 @@ class CourseHomeViewModel(
                     launch {
                         try {
                             val response = interactor.getLiveClasses(courseId, "past", 1)
-                            val numPages = response.pagination.numPages ?: 1
                             pastPage = 1
+                            val hasMore = checkHasMore(response.pagination, 1, response.results.size)
                             updateUiData { 
                                 it.copy(
                                     liveClassesPast = response.results,
-                                    liveClassesPastHasMore = 1 < numPages
+                                    liveClassesPastHasMore = hasMore
                                 ) 
                             }
                         } catch (e: Exception) {
@@ -303,6 +303,21 @@ class CourseHomeViewModel(
                 Log.e("CourseHomeViewModel", "Error fetching essential course data", e)
                 handleCourseDataError(e)
             }
+        }
+    }
+
+    private fun checkHasMore(pagination: org.openedx.core.data.model.Pagination, currentPage: Int, currentCount: Int): Boolean {
+        val numPages = pagination.numPages ?: 0
+        val hasNextUrl = !pagination.next.isNullOrEmpty()
+        val totalCount = pagination.count ?: 0
+        return if (numPages > 0) {
+            currentPage < numPages
+        } else if (hasNextUrl) {
+            true
+        } else if (totalCount > 0) {
+            currentCount < totalCount
+        } else {
+            false
         }
     }
 
@@ -327,15 +342,15 @@ class CourseHomeViewModel(
                 val nextPage = currentPage + 1
                 val response = interactor.getLiveClasses(courseId, tab, nextPage)
                 val newSessions = response.results
-                val numPages = response.pagination.numPages ?: 1
-                val stillHasMore = nextPage < numPages
 
                 when (tab) {
                     "today" -> {
                         todayPage = nextPage
+                        val updatedList = currentCourseData.liveClassesToday + newSessions
+                        val stillHasMore = checkHasMore(response.pagination, nextPage, updatedList.size)
                         updateUiData {
                             it.copy(
-                                liveClassesToday = it.liveClassesToday + newSessions,
+                                liveClassesToday = updatedList,
                                 liveClassesTodayHasMore = stillHasMore,
                                 isLoadingMoreLiveSessions = false
                             )
@@ -343,9 +358,11 @@ class CourseHomeViewModel(
                     }
                     "upcoming" -> {
                         upcomingPage = nextPage
+                        val updatedList = currentCourseData.liveClassesUpcoming + newSessions
+                        val stillHasMore = checkHasMore(response.pagination, nextPage, updatedList.size)
                         updateUiData {
                             it.copy(
-                                liveClassesUpcoming = it.liveClassesUpcoming + newSessions,
+                                liveClassesUpcoming = updatedList,
                                 liveClassesUpcomingHasMore = stillHasMore,
                                 isLoadingMoreLiveSessions = false
                             )
@@ -353,9 +370,11 @@ class CourseHomeViewModel(
                     }
                     "past" -> {
                         pastPage = nextPage
+                        val updatedList = currentCourseData.liveClassesPast + newSessions
+                        val stillHasMore = checkHasMore(response.pagination, nextPage, updatedList.size)
                         updateUiData {
                             it.copy(
-                                liveClassesPast = it.liveClassesPast + newSessions,
+                                liveClassesPast = updatedList,
                                 liveClassesPastHasMore = stillHasMore,
                                 isLoadingMoreLiveSessions = false
                             )

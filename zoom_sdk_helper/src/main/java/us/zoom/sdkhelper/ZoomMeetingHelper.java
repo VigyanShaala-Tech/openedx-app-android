@@ -3,24 +3,22 @@ package us.zoom.sdkhelper;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import android.util.Log;
-import android.widget.Toast;
 
-import us.zoom.sdk.ZoomUIDelegate;
-import us.zoom.sdk.IMeetingInviteMenuItem;
-import us.zoom.sdk.VideoScene;
 import java.util.List;
-import us.zoom.sdk.InMeetingServiceListener;
+
+import us.zoom.sdk.IMeetingInviteMenuItem;
 import us.zoom.sdk.JoinMeetingOptions;
 import us.zoom.sdk.JoinMeetingParams;
 import us.zoom.sdk.MeetingStatus;
+import us.zoom.sdk.VideoScene;
 import us.zoom.sdk.ZoomSDK;
 import us.zoom.sdk.ZoomSDKInitParams;
 import us.zoom.sdk.ZoomSDKInitializeListener;
 import us.zoom.sdk.ZoomSDKRawDataMemoryMode;
+import us.zoom.sdk.ZoomUIDelegate;
 
 public class ZoomMeetingHelper {
     private static final String TAG = "ZoomMeetingHelper";
@@ -143,15 +141,10 @@ public class ZoomMeetingHelper {
      * Required for Zoom's "Mini Meeting" (floating window) window.
      */
     public boolean checkOverlayPermission(Activity activity) {
-        if (Settings.canDrawOverlays(activity)) {
-            return true;
-        } else {
-            Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:" + activity.getPackageName()));
-            activity.startActivityForResult(intent, 1001);
-            Toast.makeText(activity, "Please enable 'Display over other apps' to use Mini Meeting window", Toast.LENGTH_LONG).show();
-            return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            return Settings.canDrawOverlays(activity);
         }
+        return true;
     }
 
     public int joinMeeting(Context context, String meetingId, String passcode, String displayName, String customerKey) {
@@ -170,8 +163,13 @@ public class ZoomMeetingHelper {
             }
         }
 
+        boolean hasOverlayPermission = false;
         if (activity != null) {
-            checkOverlayPermission(activity);
+            hasOverlayPermission = checkOverlayPermission(activity);
+        }
+
+        if (mZoomSDK.getZoomUIService() != null) {
+            mZoomSDK.getZoomUIService().enableMinimizeMeeting(hasOverlayPermission);
         }
 
         JoinMeetingParams params = new JoinMeetingParams();
@@ -182,7 +180,6 @@ public class ZoomMeetingHelper {
         JoinMeetingOptions options = new JoinMeetingOptions();
         options.customer_key = customerKey;
         options.no_meeting_end_message = false; // Ensure leave dialog shows
-        // You can customize options here (e.g. options.no_audio = true)
 
         Log.d(TAG, "Joining meeting: " + meetingId + " as " + displayName);
         return mZoomSDK.getMeetingService().joinMeetingWithParams(context, params, options);
@@ -206,7 +203,11 @@ public class ZoomMeetingHelper {
 
     public void showMiniMeetingWindow() {
         if (isInitialized()) {
-            mZoomSDK.getZoomUIService().showMiniMeetingWindow();
+            try {
+                mZoomSDK.getZoomUIService().showMiniMeetingWindow();
+            } catch (Exception e) {
+                Log.e(TAG, "Error showing mini meeting window", e);
+            }
         }
     }
 

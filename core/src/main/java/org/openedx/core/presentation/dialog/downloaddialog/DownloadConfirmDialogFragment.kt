@@ -80,8 +80,7 @@ class DownloadConfirmDialogFragment : DialogFragment(), DownloadDialog {
                     DownloadConfirmDialogType.DOWNLOAD_ON_CELLULAR -> DownloadDialogResource(
                         title = stringResource(id = R.string.core_download_on_cellural),
                         description = stringResource(
-                            id = R.string.core_download_on_cellural_dialog_description,
-                            sizeSumString
+                            id = R.string.core_download_on_cellural_dialog_description
                         ),
                         icon = painterResource(id = R.drawable.core_ic_warning),
                     )

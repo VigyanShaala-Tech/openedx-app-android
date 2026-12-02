@@ -165,8 +165,14 @@ class VideoFullScreenFragment : Fragment(R.layout.fragment_video_full_screen) {
             MediaItem.ClippingConfiguration.UNSET
         }
 
+        val videoUri = if (viewModel.videoUrl.startsWith("/")) {
+            android.net.Uri.fromFile(java.io.File(viewModel.videoUrl))
+        } else {
+            android.net.Uri.parse(viewModel.videoUrl)
+        }
+
         val mediaItem = MediaItem.Builder()
-            .setUri(viewModel.videoUrl)
+            .setUri(videoUri)
             .setClippingConfiguration(clippingConfig)
             .build()
         setPlayerMedia(mediaItem)

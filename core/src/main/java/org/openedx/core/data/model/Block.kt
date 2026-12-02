@@ -50,7 +50,15 @@ data class Block(
     @SerializedName("pdf_web_url")
     val pdfWebUrl: String?,
     @SerializedName("meeting_info")
-    val meetingInfo: MeetingInfo?
+    val meetingInfo: MeetingInfo?,
+    @SerializedName("start_time")
+    val startTime: String? = null,
+    @SerializedName("end_time")
+    val endTime: String? = null,
+    @SerializedName("start_time_seconds")
+    val startTimeSeconds: Long? = null,
+    @SerializedName("end_time_seconds")
+    val endTimeSeconds: Long? = null
 ) {
     fun mapToDomain(blockData: Map<String, Block>): DomainBlock {
         val blockType = BlockType.getBlockType(type.orEmpty())
@@ -77,7 +85,11 @@ data class Block(
             offlineDownload = offlineDownload?.mapToDomain(),
             vimeoUrl = vimeoUrl,
             pdfWebUrl = pdfWebUrl,
-            meetingInfo = meetingInfo?.mapToDomain()
+            meetingInfo = meetingInfo?.mapToDomain(),
+            startTime = startTime,
+            endTime = endTime,
+            startTimeSeconds = startTimeSeconds,
+            endTimeSeconds = endTimeSeconds
         )
     }
 

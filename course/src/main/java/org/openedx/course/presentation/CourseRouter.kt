@@ -42,7 +42,9 @@ interface CourseRouter {
         videoTime: Long,
         blockId: String,
         courseId: String,
-        isPlaying: Boolean
+        isPlaying: Boolean,
+        startTimeMs: Long = 0L,
+        endTimeMs: Long = 0L
     )
 
     fun navigateToFullScreenYoutubeVideo(

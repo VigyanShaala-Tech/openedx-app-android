@@ -339,10 +339,12 @@ class AppRouter :
         blockId: String,
         courseId: String,
         isPlaying: Boolean,
+        startTimeMs: Long,
+        endTimeMs: Long
     ) {
         replaceFragmentWithBackStack(
             fm,
-            VideoFullScreenFragment.newInstance(videoUrl, videoTime, blockId, courseId, isPlaying)
+            VideoFullScreenFragment.newInstance(videoUrl, videoTime, blockId, courseId, isPlaying, startTimeMs, endTimeMs)
         )
     }
 

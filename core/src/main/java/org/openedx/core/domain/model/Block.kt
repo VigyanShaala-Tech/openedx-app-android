@@ -37,8 +37,56 @@ data class Block(
     val offlineDownload: OfflineDownload?,
     val vimeoUrl: String? = null,
     val pdfWebUrl: String? = null,
-    val meetingInfo: MeetingInfo? = null
+    val meetingInfo: MeetingInfo? = null,
+    val startTime: String? = null,
+    val endTime: String? = null,
+    val startTimeSeconds: Long? = null,
+    val endTimeSeconds: Long? = null
 ) : Parcelable {
+    val startTimeMs: Long?
+        get() {
+            if (startTimeSeconds != null && startTimeSeconds >= 0) {
+                return startTimeSeconds * 1000L
+            }
+            if (!startTime.isNullOrBlank()) {
+                val parsed = parseTimeToSeconds(startTime)
+                if (parsed != null && parsed >= 0) {
+                    return parsed * 1000L
+                }
+            }
+            return null
+        }
+
+    val endTimeMs: Long?
+        get() {
+            if (endTimeSeconds != null && endTimeSeconds > 0) {
+                return endTimeSeconds * 1000L
+            }
+            if (!endTime.isNullOrBlank()) {
+                val parsed = parseTimeToSeconds(endTime)
+                if (parsed != null && parsed > 0) {
+                    return parsed * 1000L
+                }
+            }
+            return null
+        }
+
+    val isClippedVideo: Boolean
+        get() = (startTimeMs != null && startTimeMs!! > 0L) || (endTimeMs != null && endTimeMs!! > 0L)
+
+    private fun parseTimeToSeconds(timeStr: String): Long? {
+        val parts = timeStr.trim().split(":")
+        return try {
+            when (parts.size) {
+                3 -> parts[0].toLong() * 3600 + parts[1].toLong() * 60 + parts[2].toDouble().toLong()
+                2 -> parts[0].toLong() * 60 + parts[1].toDouble().toLong()
+                1 -> parts[0].toDouble().toLong()
+                else -> null
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
     val isDownloadable: Boolean
         get() {
             return (studentViewData != null && studentViewData.encodedVideos?.hasDownloadableVideo == true) || isxBlock

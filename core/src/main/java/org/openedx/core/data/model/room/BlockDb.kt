@@ -57,7 +57,15 @@ data class BlockDb(
     @ColumnInfo("pdf_web_url")
     val pdfWebUrl: String?,
     @Embedded
-    val meetingInfo: MeetingInfoDb?
+    val meetingInfo: MeetingInfoDb?,
+    @ColumnInfo("start_time")
+    val startTime: String? = null,
+    @ColumnInfo("end_time")
+    val endTime: String? = null,
+    @ColumnInfo("start_time_seconds")
+    val startTimeSeconds: Long? = null,
+    @ColumnInfo("end_time_seconds")
+    val endTimeSeconds: Long? = null
 ) {
     fun mapToDomain(blocks: List<BlockDb>): DomainBlock {
         val blockType = BlockType.getBlockType(type)
@@ -92,7 +100,11 @@ data class BlockDb(
             offlineDownload = offlineDownload?.mapToDomain(),
             vimeoUrl = vimeoUrl,
             pdfWebUrl = pdfWebUrl,
-            meetingInfo = meetingInfo?.mapToDomain()
+            meetingInfo = meetingInfo?.mapToDomain(),
+            startTime = startTime,
+            endTime = endTime,
+            startTimeSeconds = startTimeSeconds,
+            endTimeSeconds = endTimeSeconds
         )
     }
 
@@ -122,7 +134,11 @@ data class BlockDb(
                     offlineDownload = offlineDownload?.mapToRoomEntity(),
                     vimeoUrl = vimeoUrl,
                     pdfWebUrl = pdfWebUrl,
-                    meetingInfo = MeetingInfoDb.createFrom(meetingInfo)
+                    meetingInfo = MeetingInfoDb.createFrom(meetingInfo),
+                    startTime = startTime,
+                    endTime = endTime,
+                    startTimeSeconds = startTimeSeconds,
+                    endTimeSeconds = endTimeSeconds
                 )
             }
         }

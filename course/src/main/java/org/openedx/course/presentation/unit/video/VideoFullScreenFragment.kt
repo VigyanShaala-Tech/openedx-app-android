@@ -21,6 +21,7 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.DefaultAnalyticsCollector
 import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.ClippingMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
@@ -47,6 +48,8 @@ class VideoFullScreenFragment : Fragment(R.layout.fragment_video_full_screen) {
 
     private var exoPlayer: ExoPlayer? = null
     private var blockId = ""
+    private var startTimeMs: Long = 0L
+    private var endTimeMs: Long = 0L
     private val exoPlayerListener = object : Player.Listener {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             super.onPlayWhenReadyChanged(playWhenReady, reason)
@@ -75,6 +78,8 @@ class VideoFullScreenFragment : Fragment(R.layout.fragment_video_full_screen) {
         if (viewModel.isPlaying == null) {
             viewModel.isPlaying = requireArguments().getBoolean(ARG_IS_PLAYING)
         }
+        startTimeMs = requireArguments().getLong(ARG_START_TIME_MS, 0L)
+        endTimeMs = requireArguments().getLong(ARG_END_TIME_MS, 0L)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -145,7 +150,25 @@ class VideoFullScreenFragment : Fragment(R.layout.fragment_video_full_screen) {
     }
 
     private fun setupMediaItem() {
-        val mediaItem = MediaItem.fromUri(viewModel.videoUrl)
+        val clippingConfig = if (startTimeMs > 0L || endTimeMs > 0L) {
+            MediaItem.ClippingConfiguration.Builder()
+                .apply {
+                    if (startTimeMs > 0L) {
+                        setStartPositionMs(startTimeMs)
+                    }
+                    if (endTimeMs > 0L && endTimeMs > startTimeMs) {
+                        setEndPositionMs(endTimeMs)
+                    }
+                }
+                .build()
+        } else {
+            MediaItem.ClippingConfiguration.UNSET
+        }
+
+        val mediaItem = MediaItem.Builder()
+            .setUri(viewModel.videoUrl)
+            .setClippingConfiguration(clippingConfig)
+            .build()
         setPlayerMedia(mediaItem)
         exoPlayer?.prepare()
         exoPlayer?.playWhenReady = viewModel.isPlaying ?: false
@@ -189,8 +212,18 @@ class VideoFullScreenFragment : Fragment(R.layout.fragment_video_full_screen) {
     private fun setPlayerMedia(mediaItem: MediaItem) {
         if (viewModel.videoUrl.endsWith(".m3u8")) {
             val factory = DefaultDataSource.Factory(requireContext())
-            val mediaSource: HlsMediaSource =
+            val hlsMediaSource: HlsMediaSource =
                 HlsMediaSource.Factory(factory).createMediaSource(mediaItem)
+            val mediaSource = if (startTimeMs > 0L || endTimeMs > 0L) {
+                val startUs = if (startTimeMs > 0L) startTimeMs * 1000L else 0L
+                val endUs = if (endTimeMs > 0L && endTimeMs > startTimeMs) endTimeMs * 1000L else C.TIME_END_OF_SOURCE
+                ClippingMediaSource.Builder(hlsMediaSource)
+                    .setStartPositionUs(startUs)
+                    .setEndPositionUs(endUs)
+                    .build()
+            } else {
+                hlsMediaSource
+            }
             exoPlayer?.setMediaSource(mediaSource, viewModel.currentVideoTime)
         } else {
             exoPlayer?.setMediaItem(
@@ -237,6 +270,8 @@ class VideoFullScreenFragment : Fragment(R.layout.fragment_video_full_screen) {
         private const val ARG_BLOCK_ID = "blockId"
         private const val ARG_COURSE_ID = "courseId"
         private const val ARG_IS_PLAYING = "isPlaying"
+        private const val ARG_START_TIME_MS = "startTimeMs"
+        private const val ARG_END_TIME_MS = "endTimeMs"
 
         fun newInstance(
             videoUrl: String,
@@ -244,6 +279,8 @@ class VideoFullScreenFragment : Fragment(R.layout.fragment_video_full_screen) {
             blockId: String,
             courseId: String,
             isPlaying: Boolean,
+            startTimeMs: Long = 0L,
+            endTimeMs: Long = 0L,
         ): VideoFullScreenFragment {
             val fragment = VideoFullScreenFragment()
             fragment.arguments = bundleOf(
@@ -251,7 +288,9 @@ class VideoFullScreenFragment : Fragment(R.layout.fragment_video_full_screen) {
                 ARG_VIDEO_TIME to videoTime,
                 ARG_BLOCK_ID to blockId,
                 ARG_COURSE_ID to courseId,
-                ARG_IS_PLAYING to isPlaying
+                ARG_IS_PLAYING to isPlaying,
+                ARG_START_TIME_MS to startTimeMs,
+                ARG_END_TIME_MS to endTimeMs
             )
             return fragment
         }

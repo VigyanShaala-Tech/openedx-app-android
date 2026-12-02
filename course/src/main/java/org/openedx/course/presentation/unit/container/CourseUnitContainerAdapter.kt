@@ -148,7 +148,9 @@ class CourseUnitContainerAdapter(
                 videoUrl,
                 transcripts,
                 block.displayName,
-                isDownloaded
+                isDownloaded,
+                block.startTimeMs ?: 0L,
+                block.endTimeMs ?: 0L
             )
         } else {
             YoutubeVideoUnitFragment.newInstance(

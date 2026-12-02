@@ -3,12 +3,10 @@ package org.openedx.core.module
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
-import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
-import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -64,28 +62,7 @@ class DownloadWorker(
         return Result.success()
     }
 
-    private fun createForegroundInfo(): ForegroundInfo {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            createChannel()
-        }
-        val serviceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-        } else {
-            0
-        }
 
-        return ForegroundInfo(
-            NOTIFICATION_ID,
-            notificationBuilder
-                .setSmallIcon(R.drawable.core_ic_check_in_box)
-                .setProgress(100, 0, false)
-                .setPriority(NotificationManager.IMPORTANCE_LOW)
-                .setContentText(context.getString(R.string.core_downloading_in_progress))
-                .setContentTitle("")
-                .build(),
-            serviceType
-        )
-    }
 
     private fun updateProgress() {
         fileDownloader.progressListener = object : CurrentProgress {

@@ -3,13 +3,11 @@ package org.openedx.course.worker
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
-import android.content.pm.ServiceInfo
 import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
-import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import com.google.firebase.crashlytics.ktx.crashlytics
 import com.google.firebase.ktx.Firebase
@@ -39,27 +37,7 @@ class OfflineProgressSyncWorker(
         }
     }
 
-    private fun createForegroundInfo(): ForegroundInfo {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            createChannel()
-        }
-        val serviceType =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            } else {
-                0
-            }
 
-        return ForegroundInfo(
-            NOTIFICATION_ID,
-            notificationBuilder
-                .setSmallIcon(R.drawable.core_ic_offline)
-                .setContentText(context.getString(R.string.core_title_syncing_calendar))
-                .setContentTitle("")
-                .build(),
-            serviceType
-        )
-    }
 
     @RequiresApi(Build.VERSION_CODES.O)
     private fun createChannel() {

@@ -18,9 +18,13 @@ To comply 100% with Google Play Developer Policy and eliminate the need for any 
 
 1. **Removed `setForeground()` Calls:**
    - Updated `DownloadWorker.kt`, `CalendarSyncWorker.kt`, and `OfflineProgressSyncWorker.kt` to run as standard, reliable background `CoroutineWorker` tasks managed by WorkManager and Android's `JobScheduler`.
-2. **Removed Foreground Service Permissions & Manifest Service Entry:**
-   - Stripped `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_DATA_SYNC` permissions from `app/src/main/AndroidManifest.xml`.
-   - Set `tools:node="remove"` on `SystemForegroundService` in `AndroidManifest.xml` to ensure WorkManager's foreground service component is completely removed from the merged APK/AAB.
+2. **Removed Foreground Service Permissions & Manifest Service Entries:**
+   - Stripped all Foreground Service permissions (`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `FOREGROUND_SERVICE_CONNECTED_DEVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`, and `FOREGROUND_SERVICE_MEDIA_PLAYBACK`) from `app/src/main/AndroidManifest.xml` using `tools:node="remove"` so neither WorkManager nor the Zoom SDK (`mobilertc.aar`) injects them into the merged manifest.
+   - Set `tools:node="remove"` on `androidx.work.impl.foreground.SystemForegroundService` and `com.zipow.videobox.share.ScreenShareServiceForSDK` in `AndroidManifest.xml` to ensure no foreground service components remain in the merged APK/AAB.
+3. **Restricted / Unused Third-Party Permission Cleanup (Zoom SDK `v7.2.6.45260`):**
+   - Explicitly removed `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `CALL_PHONE` (with `tools:ignore="PermissionImpliesUnsupportedChromeOsHardware"`), and `READ_MEDIA_VISUAL_USER_SELECTED` injected by third-party libraries.
+   - Scoped `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` with `android:maxSdkVersion="32"`.
+   - Verified 16 KB ELF LOAD alignment across all bundled `arm64-v8a` and `x86_64` `.so` libraries in the release bundle with `targetSdk 36`.
 
 ---
 
@@ -30,14 +34,16 @@ With these changes, **NO Foreground Service Declaration is required** in Google 
 
 ### Steps to Submit:
 
-1. Build a new App Bundle (`.aab`):
+1. Build the signed production App Bundle (`.aab`):
    ```bash
-   ./gradlew bundleRelease
+   ./gradlew :app:bundleProdRelease
    ```
+   Output bundle location: `app/build/outputs/bundle/prodRelease/app-prod-release.aab`
 2. In [Google Play Console](https://play.google.com/console/):
    - Go to **Policy and programs** > **App content** > **Foreground Services**.
-   - If a declaration form is active, you can **remove/clear** the Foreground Service selection or state that no foreground service permissions are requested in the new bundle.
-3. Upload the new `.aab` (e.g. `versionCode 12` / `versionName 1.1.2`) to the target track.
+   - If a declaration form is active, **remove/clear** the Foreground Service selection or state that no foreground service permissions are requested in the new bundle.
+   - Ensure **App content** declarations match the active permissions in the merged manifest (`CAMERA`, `RECORD_AUDIO`, `READ_CALENDAR` / `WRITE_CALENDAR`, `POST_NOTIFICATIONS`).
+3. Upload the new `.aab` (`versionCode 18` / `versionName 1.1.8`) to the target track.
 4. Submit the release for review.
 
 The new bundle will pass automated Play Console policy checks without triggering any Foreground Service permission warnings or rejections.

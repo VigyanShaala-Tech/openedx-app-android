@@ -21,7 +21,7 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,13 +39,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 import org.openedx.core.ui.theme.OpenEdXTheme
 import org.openedx.core.ui.theme.appColors
 import org.openedx.core.ui.theme.appTypography
+import org.openedx.course.R
+import us.zoom.sdk.MeetingParameter
+import us.zoom.sdk.MeetingServiceListener
+import us.zoom.sdk.MeetingStatus
 import us.zoom.sdkhelper.ZoomMeetingHelper
 
 class ZoomUnitFragment : Fragment() {
@@ -70,13 +72,12 @@ class ZoomUnitFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        
+
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (ZoomMeetingHelper.getInstance().isMeetingOngoing()) {
-                    // When back is pressed in our fragment while meeting is active,
-                    // we show the mini window (PIP) and go back in our app.
-                    ZoomMeetingHelper.getInstance().showMiniMeetingWindow()
+                val helper = ZoomMeetingHelper.getInstance()
+                if (helper.isMeetingOngoing() && helper.checkOverlayPermission(activity)) {
+                    helper.showMiniMeetingWindow()
                 }
                 isEnabled = false
                 val parent = parentFragment
@@ -88,13 +89,6 @@ class ZoomUnitFragment : Fragment() {
                 isEnabled = true
             }
         })
-    }
-
-    override fun onPause() {
-        super.onPause()
-        if (ZoomMeetingHelper.getInstance().isMeetingOngoing()) {
-            ZoomMeetingHelper.getInstance().showMiniMeetingWindow()
-        }
     }
 
     companion object {
@@ -124,10 +118,23 @@ fun ZoomUnitView(viewModel: ZoomUnitViewModel) {
 
     var isMeetingOngoing by remember { mutableStateOf(ZoomMeetingHelper.getInstance().isMeetingOngoing()) }
 
-    LaunchedEffect(Unit) {
-        while (isActive) {
-            isMeetingOngoing = ZoomMeetingHelper.getInstance().isMeetingOngoing()
-            delay(2000)
+    DisposableEffect(Unit) {
+        val helper = ZoomMeetingHelper.getInstance()
+        val listener = object : MeetingServiceListener {
+            override fun onMeetingStatusChanged(
+                meetingStatus: MeetingStatus?,
+                errorCode: Int,
+                internalErrorCode: Int
+            ) {
+                isMeetingOngoing = helper.isMeetingOngoing()
+            }
+
+            override fun onMeetingParameterNotification(meetingParameter: MeetingParameter?) {}
+        }
+        helper.addMeetingServiceListener(listener)
+        isMeetingOngoing = helper.isMeetingOngoing()
+        onDispose {
+            helper.removeMeetingServiceListener(listener)
         }
     }
 
@@ -150,7 +157,7 @@ fun ZoomUnitView(viewModel: ZoomUnitViewModel) {
                 if (isMeetingOngoing) {
                     MeetingInProgressCard(
                         onReturnClick = {
-                            ZoomMeetingHelper.getInstance().showMiniMeetingWindow()
+                            ZoomMeetingHelper.getInstance().returnToMeeting(context)
                         },
                         onLeaveClick = {
                             ZoomMeetingHelper.getInstance().leaveMeeting(false)
@@ -190,7 +197,7 @@ fun ZoomUnitView(viewModel: ZoomUnitViewModel) {
                             )
                         ) {
                             Text(
-                                text = "Join Meeting",
+                                text = stringResource(id = R.string.course_zoom_join_meeting),
                                 style = MaterialTheme.appTypography.labelLarge,
                                 fontWeight = FontWeight.Bold
                             )
@@ -199,7 +206,7 @@ fun ZoomUnitView(viewModel: ZoomUnitViewModel) {
                         if (!meetingInfo.isSessionOngoing) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Meeting is not live yet",
+                                text = stringResource(id = R.string.course_zoom_meeting_not_live),
                                 style = MaterialTheme.appTypography.bodySmall,
                                 color = MaterialTheme.appColors.error
                             )
@@ -224,7 +231,7 @@ fun MeetingInProgressCard(
     ) {
         Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = "Meeting is in progress",
+                text = stringResource(id = R.string.course_zoom_meeting_in_progress),
                 style = MaterialTheme.appTypography.titleSmall,
                 color = MaterialTheme.appColors.primary
             )
@@ -238,14 +245,14 @@ fun MeetingInProgressCard(
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.appColors.error)
                 ) {
-                    Text("Leave")
+                    Text(stringResource(id = R.string.course_zoom_leave))
                 }
                 Button(
                     onClick = onReturnClick,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(backgroundColor = MaterialTheme.appColors.primary, contentColor = Color.White)
                 ) {
-                    Text("Return")
+                    Text(stringResource(id = R.string.course_zoom_return))
                 }
             }
         }

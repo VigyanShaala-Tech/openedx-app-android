@@ -448,3 +448,36 @@ This document outlines the recent changes made to the project to address build i
 - Updated `AppActivity.kt` to use `ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED` instead of `SCREEN_ORIENTATION_PORTRAIT` when resetting the meeting state.
 - `SCREEN_ORIENTATION_UNSPECIFIED` tells the system to revert to the activity's default orientation defined in the `AndroidManifest.xml` (which is `portrait`). This is a more robust way to clear programmatic overrides and ensure the activity returns to its intended state across different Android versions and device types.
 
+## 38. Zoom Meeting SDK Upgrade (`v7.2.6.45260`) and Google Play Store Compliance
+
+### Zoom SDK Binary & Dependency Catalog Update
+- Replaced `mobilertc/mobilertc.aar` with Zoom Android Meeting SDK `v7.2.6.45260`.
+- Updated `mobilertc/build.gradle` to add the new SDK transitive dependencies (`libraries.datastorePreferences`, `libraries.navigation3Runtime`, `libraries.navigation3Ui`, `libraries.navigationEvent`).
+- Updated `mobilertc/versions.gradle` to align with the Zoom SDK `7.2.6.45260` dependency catalog (`lifecycleVersion: 2.11.0-alpha03`, `composeRuntimeVersion: 1.11.0`, `composeMaterial3Version: 1.4.0`, `datastorePreferencesVersion: 1.1.1`, `navigation3RuntimeVersion: 1.1.3`, `navigation3UiVersion: 1.1.3`, `navigationEventVersion: 1.0.2`).
+- Verified `app/proguard-zoom.cfg` matches the Zoom SDK `7.2.6.45260` `proguard.cfg` and confirmed all `ZoomMeetingHelper.java` APIs remain binary-compatible.
+
+### Build & Packaging Fixes
+- Added `exclude '**/*.aidl'` inside `android.packagingOptions` in `app/build.gradle` to resolve `:app:mergeProdReleaseJavaResource` failures caused by `.aidl` files packaged inside `mobilertc.aar`'s `classes.jar` under AGP 8.12.2.
+- Bumped release versioning in `app/build.gradle` to `versionCode 18` and `versionName "1.1.8"` (`targetSdk 36`).
+
+### Play Store Manifest & 16 KB Page Size Compliance
+- Updated `app/src/main/AndroidManifest.xml` to explicitly strip (`tools:node="remove"`) all Foreground Service permissions injected by `mobilertc.aar` (`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`) as well as `com.zipow.videobox.share.ScreenShareServiceForSDK` and `androidx.work.impl.foreground.SystemForegroundService`, and removed the non-existent `com.zipow.videobox.service.InMeetingService` entry.
+- Explicitly removed unused third-party permissions (`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `CALL_PHONE` with `tools:ignore="PermissionImpliesUnsupportedChromeOsHardware"`, `READ_MEDIA_VISUAL_USER_SELECTED`) and capped `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` with `android:maxSdkVersion="32"`.
+- Verified the signed release bundle (`app/build/outputs/bundle/prodRelease/app-prod-release.aab`) has 0 `.aidl` artifacts, 0 `FOREGROUND_SERVICE*` permissions, and 16 KB ELF LOAD alignment across all bundled `arm64-v8a` (92 `.so` files) and `x86_64` (8 `.so` files) native libraries.
+
+## 39. Zoom SDK `v7.2.6.45260` Integration Hardening & Lifecycle Fixes
+- **Reliable SDK Initialization & Pending Join Recovery (`zoom_sdk_helper/src/main/java/us/zoom/sdkhelper/ZoomMeetingHelper.java`)**:
+  - Added `mIsInitializing` tracking, credential caching, and a `PendingJoinRequest` queue so joining a live class while SDK initialization is still in progress—or after an offline app launch—automatically initializes/retries Zoom SDK and launches the meeting upon `ZOOM_ERROR_SUCCESS`.
+  - Handled `onZoomAuthIdentityExpired()` by resetting initialization state and refreshing the 24-hour JWT token automatically.
+  - Added full `ContextWrapper` unwrapping (`unwrapActivity`) to reliably resolve the host `Activity` from Compose/Fragment contexts.
+  - Registered an internal `MeetingServiceListener` (dispatching safely to the main thread for external listeners) and surfaced user-friendly error/status feedback via `zoom_sdk_helper/src/main/res/values/strings.xml`.
+  - Configured `JoinMeetingOptions` with `no_dial_in_via_phone = true` and `no_dial_out_to_phone = true` (matching removed `CALL_PHONE` permission), enabled `SmsService.enableZoomAuthRealNameMeetingUIShown(true)` per Zoom SDK `7.2.6.45260` default UI guidelines, and updated `afterMeetingMinimized` to use `FLAG_ACTIVITY_REORDER_TO_FRONT` to preserve the learner's backstack.
+  - Added `returnToMeeting(Context)` and `addMeetingServiceListener` / `removeMeetingServiceListener`.
+- **Safe JWT Generation (`zoom_sdk_helper/src/main/java/us/zoom/sdkhelper/JwtUtils.java`)**:
+  - Validated credentials before signing and used explicit `StandardCharsets.UTF_8` encoding with `long` timestamp arithmetic.
+- **Zoom Unit Screen Lifecycle & Resource Cleanup (`course/src/main/java/org/openedx/course/presentation/unit/zoom/ZoomUnitFragment.kt`, `course/src/main/res/values/strings.xml`)**:
+  - Fixed `MeetingInProgressCard`'s "Return" button to call `ZoomMeetingHelper.returnToMeeting(context)` instead of `showMiniMeetingWindow()`.
+  - Removed the spurious `onPause()` `showMiniMeetingWindow()` call that triggered while Zoom's `ZmConfActivity` was opening.
+  - Replaced the 2-second polling `LaunchedEffect` with an instant `MeetingServiceListener` via `DisposableEffect`, and moved all hardcoded UI labels to `course/src/main/res/values/strings.xml`.
+
+

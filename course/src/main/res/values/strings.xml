@@ -130,5 +130,12 @@
     <string name="overall_performance">Overall performance</string>
     <string name="course_live_sessions_no_sessions">No sessions found</string>
 
+    <!-- Zoom Unit UI -->
+    <string name="course_zoom_join_meeting">Join Meeting</string>
+    <string name="course_zoom_meeting_not_live">Meeting is not live yet</string>
+    <string name="course_zoom_meeting_in_progress">Meeting is in progress</string>
+    <string name="course_zoom_leave">Leave</string>
+    <string name="course_zoom_return">Return</string>
+
     <!-- Meeting Exit UI -->
 </resources>

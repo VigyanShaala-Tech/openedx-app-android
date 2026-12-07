@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zoom_default_display_name">Learner</string>
+    <string name="zoom_initializing_meeting">Preparing live class, please wait…</string>
+    <string name="zoom_init_failed">Unable to initialize Zoom meeting service. Please check your internet connection and try again.</string>
+    <string name="zoom_invalid_meeting_id">Invalid meeting ID.</string>
+    <string name="zoom_join_failed">Unable to join the meeting right now. Please try again.</string>
+    <string name="zoom_meeting_failed">Unable to connect to the meeting. Please try again.</string>
+</resources>

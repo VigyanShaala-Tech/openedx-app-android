@@ -182,7 +182,7 @@ val screenModule = module {
     viewModel { RestorePasswordViewModel(get(), get(), get(), get()) }
     viewModel { org.openedx.auth.presentation.restore.ResetPasswordViewModel(get(), get(), get()) }
 
-    factory { DashboardRepository(get(), get(), get(), get(), get(), get()) }
+    factory { DashboardRepository(get(), get(), get(), get(), get(), get(), getOrNull(), get(), get()) }
     factory { DashboardInteractor(get()) }
     viewModel { DashboardListViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { (windowSize: WindowSize) ->

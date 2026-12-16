@@ -1,6 +1,16 @@
 package org.openedx.dashboard.data.api
 
-import org.openedx.dashboard.data.model.*
+import org.openedx.dashboard.data.model.AchievementDto
+import org.openedx.dashboard.data.model.AchievementsAllDto
+import org.openedx.dashboard.data.model.AppVersionRequest
+import org.openedx.dashboard.data.model.AppVersionResponse
+import org.openedx.dashboard.data.model.CourseItemDto
+import org.openedx.dashboard.data.model.NotificationRequest
+import org.openedx.dashboard.data.model.NotificationResponse
+import org.openedx.dashboard.data.model.PaginatedDto
+import org.openedx.dashboard.data.model.RecommendationDto
+import org.openedx.dashboard.data.model.SummaryCardDto
+import org.openedx.dashboard.data.model.WishlistItemData
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -33,4 +43,7 @@ interface DashboardApi {
 
     @POST("/api/v1/get/my/notifications/")
     suspend fun getNotifications(@Body request: NotificationRequest): NotificationResponse
+
+    @POST("/api/v1/app-version/")
+    suspend fun updateAppVersion(@Body request: AppVersionRequest): AppVersionResponse
 }

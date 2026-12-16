@@ -60,6 +60,9 @@ class NewDashboardViewModel(
     init {
         loadAll(isRefreshing = false)
         viewModelScope.launch {
+            interactor.updateAppVersion()
+        }
+        viewModelScope.launch {
             discoveryNotifier.notifier.collect {
                 if (it is CourseDashboardUpdate) {
                     refresh()

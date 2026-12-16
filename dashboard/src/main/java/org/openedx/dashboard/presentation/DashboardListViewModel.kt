@@ -65,6 +65,9 @@ class DashboardListViewModel(
 
     init {
         getCourses()
+        viewModelScope.launch {
+            interactor.updateAppVersion()
+        }
     }
 
     fun getCourses() {

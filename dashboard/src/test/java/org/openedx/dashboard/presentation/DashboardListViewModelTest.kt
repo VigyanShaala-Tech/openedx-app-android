@@ -63,6 +63,7 @@ class DashboardListViewModelTest {
         every { resourceManager.getString(R.string.core_error_no_connection) } returns noInternet
         every { resourceManager.getString(R.string.core_error_unknown_error) } returns somethingWrong
         every { config.getApiHostURL() } returns "http://localhost:8000"
+        coEvery { interactor.updateAppVersion() } returns null
     }
 
     @After

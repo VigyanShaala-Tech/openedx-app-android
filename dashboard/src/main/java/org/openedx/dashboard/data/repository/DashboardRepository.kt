@@ -230,12 +230,10 @@ class DashboardRepository(
                     isVersionLess(appVersion, response.minimumSupportedVersion)
 
             val isRequired = response.updateRequired == true || isVersionLess
+            val isAvailable = response.updateAvailable == true
 
-            if (isRequired) {
-                AppUpdateState.lastAppUpgradeEvent = AppUpgradeEvent.UpgradeRequiredEvent
-                appNotifier?.send(AppUpgradeEvent.UpgradeRequiredEvent)
-            } else if (response.updateAvailable == true && !response.latestVersion.isNullOrBlank()) {
-                val event = AppUpgradeEvent.UpgradeRecommendedEvent(response.latestVersion)
+            if (isRequired || isAvailable) {
+                val event = AppUpgradeEvent.UpgradeRecommendedEvent(response.latestVersion ?: appVersion)
                 AppUpdateState.lastAppUpgradeEvent = event
                 appNotifier?.send(event)
             }
